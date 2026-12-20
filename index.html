@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Time tracker</title>
+<meta name="description" content="Billable time tracker: pick a matter, time it, copy a TIME line.">
+<meta name="theme-color" content="#1a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Time">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-tight.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#1a0f1f;--raise:#261830;--line:#3d2a47;--ink:#fff;--soft:#cdbfd8;--dusk:#8f7aa8;--rose:#ff8fa3;--rose-ink:#2a0c14;--r:14px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);overscroll-behavior-y:none}
+body{font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:var(--r);min-height:44px;padding:0 16px;background:var(--raise);touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{background:var(--raise);border:1px solid var(--line);border-radius:var(--r);font-size:16px;padding:12px 14px;width:100%}
+textarea{resize:vertical;min-height:88px;line-height:1.45}
+input[type=date]{min-height:50px}
+::placeholder{color:var(--dusk)}
+h1{font:500 clamp(24px,5vw,32px)/1.05 "Inter Tight",Inter,sans-serif;margin:0}
+h2{font:600 17px/1.2 Inter,sans-serif;margin:0}
+label,.lab{display:block;color:var(--soft);font-size:14px;margin:0 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 6px max(5vw,16px,env(safe-area-inset-left))}
+#sync{color:var(--dusk);font-size:13px}
+.wrap{display:grid;gap:28px;padding:8px max(5vw,16px,env(safe-area-inset-left)) 0;max-width:1240px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}.col2{position:sticky;top:16px}}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.ghost{background:transparent;color:var(--rose);padding:0 10px}
+.matters{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.m{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-height:62px;padding:10px 14px;border:1px solid var(--line)}
+.m b{font-weight:600;line-height:1.2}
+.m small{font-size:13px;color:var(--dusk);font-variant-numeric:tabular-nums}
+.m[aria-pressed=true]{background:var(--rose);color:var(--rose-ink);border-color:var(--rose)}
+.m[aria-pressed=true] small{color:#5c2330}
+.ed{display:grid;gap:8px}
+.ed-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 48px;gap:8px;align-items:center}
+.ed-row input{min-height:48px;padding:10px 12px}
+.ed-act{display:flex;gap:8px;flex-wrap:wrap}
+.del{background:transparent;border:1px solid var(--line);color:var(--soft);width:48px;padding:0;font-size:22px}
+.clock{margin:26px 0 14px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+.el{font:300 clamp(64px,17vw,112px)/.95 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.running .el{color:var(--rose)}
+.state{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--dusk)}
+.running .dot{background:var(--rose);animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.running .dot{animation:none}}
+.hrs{display:flex;align-items:center;gap:6px}
+.hrs button{width:52px;height:52px;padding:0;font-size:26px;line-height:1;border:1px solid var(--line)}
+.hrs input{width:96px;text-align:center;font:500 30px/1 "Inter Tight",Inter,sans-serif;padding:8px 6px;min-height:52px;font-variant-numeric:tabular-nums}
+.hrs span{color:var(--soft);font-size:18px}
+.hrsw{display:grid;gap:6px;justify-items:end}
+.chip{min-height:36px;font-size:13px;padding:0 12px;background:transparent;border:1px solid var(--dusk);color:var(--soft);border-radius:99px}
+.ctrls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin:0 0 26px}
+.big{min-height:68px;font-size:20px;font-weight:600;border-radius:18px}
+.go{background:var(--rose);color:var(--rose-ink)}
+.alt{background:var(--raise);border:1px solid var(--line)}
+.f{margin:0 0 16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.today-btn{min-height:50px;border:1px solid var(--line)}
+.preview{margin:4px 0 12px;padding:14px;border-radius:var(--r);border:1px dashed var(--line);color:var(--soft);font-size:15px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.preview strong{color:var(--ink);font-weight:500}
+#copy{width:100%}
+#copy.done{background:var(--ink);color:var(--bg)}
+.hint{color:var(--rose);font-size:14px;min-height:21px;margin:8px 0 0}
+#tot{color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums}
+#tot b{color:var(--rose);font:500 22px "Inter Tight",Inter,sans-serif}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 12px 12px 14px;background:var(--raise);border-radius:var(--r)}
+.e p{margin:0;font-size:15px;overflow-wrap:anywhere}
+.e time{display:block;color:var(--dusk);font-size:13px}
+.e .bt{display:flex;gap:6px}
+.e .cp{border:1px solid var(--rose);background:transparent;color:var(--rose);min-width:76px}
+.e .cp.done{background:var(--rose);color:var(--rose-ink)}
+.e .x{background:transparent;color:var(--dusk);min-width:44px;padding:0;font-size:22px}
+#empty{color:var(--dusk);margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:6px 6px 6px 18px;border-radius:16px;box-shadow:0 8px 30px #0008;max-width:calc(100% - 32px);font-weight:500;z-index:5}
+#toast[hidden]{display:none}
+#toast button{background:var(--bg);color:var(--rose);min-height:44px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Time tracker</h1>
+  <span id="sync">Starting…</span>
+</header>
+
+<main class="wrap">
+  <section class="col1" aria-label="Timer">
+    <div class="sec-h"><h2 id="mh">Matter</h2><button id="editBtn" class="ghost" type="button">Edit</button></div>
+    <div id="matters" class="matters" role="group" aria-labelledby="mh"></div>
+    <div id="editor" class="ed" hidden>
+      <div id="edRows" class="ed"></div>
+      <div class="ed-act">
+        <button id="addM" class="alt" type="button">Add matter</button>
+        <button id="doneEd" class="go" type="button">Done</button>
+      </div>
+    </div>
+
+    <div id="clock" class="clock">
+      <div>
+        <p class="state"><span class="dot"></span><span id="stateTxt">Ready</span></p>
+        <div id="el" class="el" aria-live="off">0:00:00</div>
+      </div>
+      <div class="hrsw">
+        <div class="hrs">
+          <button id="minus" type="button" aria-label="Subtract 0.1 hours">−</button>
+          <input id="hrs" inputmode="decimal" autocomplete="off" aria-label="Hours">
+          <span>h</span>
+          <button id="plus" type="button" aria-label="Add 0.1 hours">+</button>
+        </div>
+        <button id="auto" class="chip" type="button" hidden>Set by hand · use timer</button>
+      </div>
+    </div>
+
+    <div id="ctrls" class="ctrls"></div>
+
+    <div class="f">
+      <label for="narr">Narrative</label>
+      <textarea id="narr" rows="3" placeholder="Call with client regarding…"></textarea>
+    </div>
+    <div class="f row2">
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <button id="todayBtn" class="today-btn" type="button" hidden>Today</button>
+    </div>
+
+    <span class="lab">Line to copy</span>
+    <p id="preview" class="preview"></p>
+    <button id="copy" class="big go" type="button">Copy</button>
+    <p id="hint" class="hint" role="status"></p>
+  </section>
+
+  <section class="col2" aria-label="Today">
+    <div class="sec-h"><h2>Today</h2><span id="tot"></span></div>
+    <ol id="list"></ol>
+    <p id="empty">Lines you copy today appear here, each with its own Copy button.</p>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button id="toastBtn" type="button">Undo</button></div>
+
+<script>
+{
+const DEFAULTS = [
+  ["Ritual","185097.0001"],["Ritual RM","185097.9999"],["Ramp/Natural","178980.0004"],["Lumen","178980.0005"],
+  ["Ramp RM","178980.9999"],["Midea RM","184782.9999"],["CLE","800000.0023"],["Admin","800300.0011"]
+].map(([label,tag],i)=>({id:"d"+i,label,tag}));
+const KEY = "tt.v1", LKEY = "tt.log.v1", KEEP_DAYS = 30;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const dayKey = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ---------- state ---------- */
+let S = blank(), LOG = [], dirty = false, store = "memory";
+function blank(){ return {v:1, buttons:DEFAULTS.map(b=>({...b})), sel:null, t:{status:"idle",start:null,acc:0}, manual:null, narr:"", date:"", up:0}; }
+
+function clean(r){
+  const o = blank();
+  if (!r || typeof r !== "object") return o;
+  if (Array.isArray(r.buttons)) o.buttons = r.buttons.filter(b=>b && typeof b.id==="string").map(b=>({id:b.id,label:String(b.label??""),tag:String(b.tag??"")}));
+  o.sel = typeof r.sel==="string" ? r.sel : null;
+  const t = r.t || {};
+  o.t = {status:["idle","running","paused","stopped"].includes(t.status)?t.status:"idle", start:Number.isFinite(t.start)?t.start:null, acc:Number.isFinite(t.acc)?Math.max(0,t.acc):0};
+  if (o.t.status==="running" && o.t.start==null) o.t.status="paused";
+  o.manual = Number.isFinite(r.manual) ? Math.max(0,r.manual) : null;
+  o.narr = typeof r.narr==="string" ? r.narr : "";
+  o.date = typeof r.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : "";
+  o.up = Number.isFinite(r.up) ? r.up : 0;
+  return o;
+}
+const cleanEntry = e => e && typeof e.id==="string" && typeof e.line==="string" ? {id:e.id,line:e.line,at:+e.at||0,day:String(e.day||""),hours:+e.hours||0,tag:String(e.tag||""),s:!!e.s} : null;
+
+function loadLocal(){
+  try {
+    const a = localStorage.getItem(KEY), b = localStorage.getItem(LKEY);
+    store = "local";
+    if (a){ const p = JSON.parse(a); S = clean(p); dirty = !!p.dirty; }
+    if (b) LOG = (JSON.parse(b)||[]).map(cleanEntry).filter(Boolean);
+  } catch(e){ store = "memory"; }
+}
+function persist(){
+  if (store==="memory") return;
+  try { localStorage.setItem(KEY, JSON.stringify({...S, dirty})); localStorage.setItem(LKEY, JSON.stringify(LOG)); }
+  catch(e){ store = "memory"; syncNote(); }
+}
+function save(){ S.up = Date.now(); dirty = true; persist(); queueRemote(); }
+
+/* ---------- timer math ---------- */
+const elapsedMs = (t=S.t) => t.acc + (t.status==="running" ? Math.max(0, Date.now()-t.start) : 0);
+const secs = () => Math.floor(elapsedMs()/1000);
+const autoHours = () => Math.ceil(secs()/360)/10;            // any part of 6 minutes = 0.1
+const hours = () => S.manual ?? autoHours();
+const fmtH = h => (Math.round(h*10)/10).toFixed(1);
+function fmtClock(s){ return `${Math.floor(s/3600)}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`; }
+
+const setT = (status, extra={}) => { S.t = {...S.t, status, ...extra}; save(); render(); };
+const ACT = {
+  start(){ setT("running",{start:Date.now(),acc:0}); },
+  pause(){ setT("paused",{acc:elapsedMs(),start:null}); },
+  resume(){ setT("running",{start:Date.now()}); },
+  stop(){ setT("stopped",{acc:elapsedMs(),start:null}); },
+  reset(){ const prev = snapTimer(); resetTimer(false); save(); render(); toast("Timer reset", "Undo", ()=>restore(prev)); }
+};
+const snapTimer = () => ({t:{...S.t}, manual:S.manual, narr:S.narr});
+function resetTimer(clearNarr){ S.t = {status:"idle",start:null,acc:0}; S.manual = null; if (clearNarr) S.narr = ""; }
+function restore(p){ S.t = p.t; S.manual = p.manual; S.narr = p.narr; save(); render(); }
+
+/* ---------- line ---------- */
+function entryDate(){
+  const k = S.date || dayKey(); const [y,m,d] = k.split("-").map(Number);
+  return `${m}/${d}`;
+}
+const selBtn = () => S.buttons.find(b=>b.id===S.sel) || null;
+const tagOf = b => String(b.tag).trim().replace(/^#+/,"");
+function buildLine(){
+  const b = selBtn();
+  return `TIME ${fmtH(hours())} #${b ? tagOf(b) : "—"} ${entryDate()} ${S.narr.trim().replace(/\s+/g," ")}`.trim();
+}
+
+/* ---------- render ---------- */
+let editing = false;
+function render(){
+  renderMatters(); renderClock(); renderCtrls(); renderFields(); renderPreview(); renderList();
+}
+function renderMatters(){
+  $("matters").hidden = editing; $("editor").hidden = !editing;
+  $("editBtn").textContent = editing ? "Done" : "Edit";
+  if (!editing){
+    $("matters").innerHTML = S.buttons.map(b =>
+      `<button type="button" class="m" data-id="${esc(b.id)}" aria-pressed="${b.id===S.sel}"><b>${esc(b.label||"Untitled")}</b><small>#${esc(tagOf(b))}</small></button>`).join("")
+      || `<p style="color:var(--dusk);margin:0">No matters yet. Tap Edit to add one.</p>`;
+  } else if (!$("editor").contains(document.activeElement) || $("edRows").children.length !== S.buttons.length){
+    $("edRows").innerHTML = S.buttons.map(b =>
+      `<div class="ed-row" data-id="${esc(b.id)}">
+        <input id="ml-${esc(b.id)}" data-k="label" value="${esc(b.label)}" placeholder="Label" aria-label="Label">
+        <input id="mt-${esc(b.id)}" data-k="tag" value="${esc(b.tag)}" placeholder="Tag, e.g. 185097.0001" inputmode="decimal" aria-label="Tag">
+        <button type="button" class="del" data-del="${esc(b.id)}" aria-label="Remove ${esc(b.label)}">×</button>
+      </div>`).join("");
+  }
+}
+function renderClock(){
+  const st = S.t.status;
+  $("clock").classList.toggle("running", st==="running");
+  $("el").textContent = fmtClock(secs());
+  $("stateTxt").textContent = {idle:"Ready",running:"Running",paused:"Paused",stopped:"Stopped"}[st];
+  const h = $("hrs");
+  if (document.activeElement !== h) h.value = fmtH(hours());
+  $("auto").hidden = S.manual == null;
+}
+let lastCtrl = "";
+function renderCtrls(){
+  const st = S.t.status;
+  const sets = {
+    idle:[["start","Start","go"]],
+    running:[["pause","Pause","go"],["stop","Stop","alt"]],
+    paused:[["resume","Resume","go"],["stop","Stop","alt"]],
+    stopped:[["resume","Resume","alt"],["reset","Reset","alt"]]
+  }[st];
+  const key = st;
+  if (key === lastCtrl) return; lastCtrl = key;
+  $("ctrls").innerHTML = sets.map(([a,l,c]) => `<button type="button" class="big ${c}" data-act="${a}">${l}</button>`).join("");
+}
+function renderFields(){
+  const n = $("narr"); if (document.activeElement !== n && n.value !== S.narr) n.value = S.narr;
+  const d = $("date"), v = S.date || dayKey();
+  if (document.activeElement !== d && d.value !== v) d.value = v;
+  $("todayBtn").hidden = !S.date || S.date === dayKey();
+}
+function renderPreview(){
+  const b = selBtn();
+  const txt = buildLine();
+  $("preview").innerHTML = b ? esc(txt).replace(/^TIME \S+ #\S+/, m=>`<strong>${m}</strong>`) : `<span>Pick a matter above to build the line.</span>`;
+  $("copy").disabled = false;
+}
+function renderList(){
+  const today = dayKey();
+  const rows = LOG.filter(e=>e.day===today).sort((a,b)=>b.at-a.at);
+  const sig = rows.map(e=>e.id).join();
+  $("empty").hidden = rows.length > 0;
+  const tot = rows.reduce((s,e)=>s+e.hours,0);
+  $("tot").innerHTML = rows.length ? `<b>${fmtH(tot)}</b> h · ${rows.length} ${rows.length===1?"entry":"entries"}` : "";
+  if ($("list").dataset.sig === sig) return;
+  $("list").dataset.sig = sig;
+  $("list").innerHTML = rows.map(e => {
+    const t = new Date(e.at).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    return `<li class="e" data-id="${esc(e.id)}"><div><p>${esc(e.line)}</p><time>Copied ${esc(t)}</time></div>
+      <div class="bt"><button type="button" class="cp" data-copy="${esc(e.id)}">Copy</button><button type="button" class="x" data-rm="${esc(e.id)}" aria-label="Remove from list">×</button></div></li>`;
+  }).join("");
+}
+
+/* ---------- clipboard ---------- */
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.setAttribute("readonly",""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(ta); ta.select(); ta.setSelectionRange(0, t.length);
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch(e){ return false; }
+}
+function selectPreview(){ const r = document.createRange(); r.selectNodeContents($("preview")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function flash(btn, txt, cls, ms=1600){ const o = btn.textContent; btn.textContent = txt; btn.classList.add(cls); setTimeout(()=>{ btn.textContent = o; btn.classList.remove(cls); }, ms); }
+let hintT; function hint(t){ $("hint").textContent = t; clearTimeout(hintT); hintT = setTimeout(()=>$("hint").textContent="", 4000); }
+
+/* ---------- toast ---------- */
+let toastT, toastFn;
+function toast(msg, btn, fn){
+  $("toastTxt").textContent = msg; toastFn = fn;
+  $("toastBtn").hidden = !btn; $("toastBtn").textContent = btn || "";
+  $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(()=>$("toast").hidden = true, 6000);
+}
+$("toastBtn").addEventListener("click", ()=>{ $("toast").hidden = true; const f = toastFn; toastFn = null; f && f(); });
+
+/* ---------- events ---------- */
+$("matters").addEventListener("click", e => {
+  const b = e.target.closest(".m"); if (!b) return;
+  S.sel = b.dataset.id; save(); render();
+});
+$("editBtn").addEventListener("click", ()=>{ editing = !editing; render(); if (editing) $("edRows").querySelector("input")?.focus(); });
+$("doneEd").addEventListener("click", ()=>{ editing = false; render(); $("editBtn").focus(); });
+$("addM").addEventListener("click", ()=>{
+  const b = {id:uid(), label:"", tag:""}; S.buttons.push(b); save(); render();
+  $("ml-"+b.id)?.focus();
+});
+$("edRows").addEventListener("input", e => {
+  const row = e.target.closest(".ed-row"); const b = row && S.buttons.find(x=>x.id===row.dataset.id);
+  if (!b) return; b[e.target.dataset.k] = e.target.value; save(); renderPreview();
+});
+$("edRows").addEventListener("click", e => {
+  const id = e.target.dataset?.del; if (!id) return;
+  const i = S.buttons.findIndex(b=>b.id===id); if (i<0) return;
+  const [gone] = S.buttons.splice(i,1); const wasSel = S.sel===id; if (wasSel) S.sel = null;
+  save(); render();
+  toast(`Removed ${gone.label || "matter"}`, "Undo", ()=>{ S.buttons.splice(Math.min(i,S.buttons.length),0,gone); if (wasSel) S.sel = id; save(); render(); });
+});
+$("ctrls").addEventListener("click", e => { const a = e.target.closest("[data-act]")?.dataset.act; if (a) ACT[a](); });
+
+const nudge = d => { S.manual = Math.max(0, Math.round((hours()+d)*10)/10); save(); render(); };
+$("minus").addEventListener("click", ()=>nudge(-0.1));
+$("plus").addEventListener("click", ()=>nudge(0.1));
+$("hrs").addEventListener("input", e => {
+  const v = parseFloat(e.target.value.replace(",", "."));
+  if (Number.isFinite(v) && v >= 0){ S.manual = Math.round(v*10)/10; save(); renderPreview(); $("auto").hidden = false; }
+});
+$("hrs").addEventListener("blur", ()=>renderClock());
+$("hrs").addEventListener("focus", e=>e.target.select());
+$("auto").addEventListener("click", ()=>{ S.manual = null; save(); render(); });
+
+$("narr").addEventListener("input", e => { S.narr = e.target.value; save(); renderPreview(); });
+$("date").addEventListener("change", e => { const v = e.target.value; S.date = (!v || v===dayKey()) ? "" : v; save(); render(); });
+$("todayBtn").addEventListener("click", ()=>{ S.date = ""; save(); render(); });
+
+$("copy").addEventListener("click", async () => {
+  const b = selBtn();
+  if (!b){ hint("Pick a matter first."); $("matters").querySelector(".m")?.focus(); return; }
+  if (!tagOf(b)){ hint("That matter has no tag. Tap Edit to add one."); return; }
+  const h = hours();
+  if (!(h > 0)){ hint("No time yet. Start the timer or set the hours."); return; }
+  const line = buildLine();
+  if (!(await copyText(line))){ selectPreview(); hint("Couldn’t reach the clipboard. The line is selected above; copy it by hand."); return; }
+  const now = Date.now();
+  const e = {id:"e"+uid(), line, at:now, day:dayKey(), hours:Math.round(h*10)/10, tag:tagOf(b), s:false};
+  LOG.push(e); persist();
+  const prev = snapTimer(); resetTimer(true); save(); render();
+  flash($("copy"), "Copied ✓", "done");
+  toast("Copied. Timer reset.", "Undo reset", ()=>restore(prev));
+});
+$("list").addEventListener("click", async ev => {
+  const c = ev.target.closest("[data-copy]"), r = ev.target.closest("[data-rm]");
+  if (c){
+    const e = LOG.find(x=>x.id===c.dataset.copy); if (!e) return;
+    if (await copyText(e.line)) { flash(c, "Copied", "done"); toast("Copied"); }
+    else { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(c.closest("li").querySelector("p")); s.removeAllRanges(); s.addRange(rg); toast("Clipboard blocked. Line selected; copy it by hand."); }
+  } else if (r){
+    const i = LOG.findIndex(x=>x.id===r.dataset.rm); if (i<0) return;
+    const [gone] = LOG.splice(i,1); persist(); renderList();
+    toast("Removed from today", "Undo", ()=>{ LOG.push(gone); persist(); renderList(); });
+  }
+});
+
+/* ---------- tick ---------- */
+let lastDay = dayKey();
+setInterval(()=>{
+  renderClock(); if (S.t.status==="running") renderPreview();
+  if (dayKey() !== lastDay){ lastDay = dayKey(); render(); }
+}, 250);
+document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) render(); });
+
+/* ---------- storage + offline ---------- */
+function queueRemote(){}
+function syncNote(){ $("sync").textContent = store==="local" ? "Saved on this device" : "Not saved · this tab only"; }
+addEventListener("storage", e => { if (e.key===KEY || e.key===LKEY){ loadLocal(); lastCtrl=""; render(); } });
+
+/* ---------- boot ---------- */
+loadLocal();
+LOG = LOG.filter(e => e.day >= cutoffDay());
+render(); syncNote();
+function cutoffDay(){ const d = new Date(); d.setDate(d.getDate()-KEEP_DAYS); return dayKey(d); }
+navigator.storage?.persist?.().catch(()=>{});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
