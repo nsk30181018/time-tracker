@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
 // Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = "tt-v1";
+const VERSION = "tt-v2";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "fonts/inter.woff2", "fonts/inter-tight.woff2",

@@ -83,6 +83,8 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 12px 12px 14px;background:var(--raise);border-radius:var(--r)}
 .e p{margin:0;font-size:15px;overflow-wrap:anywhere}
 .e time{display:block;color:var(--dusk);font-size:13px}
+.e .mt{margin:0 0 2px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.e .mt b{color:var(--rose);font-weight:600}
 .e .bt{display:flex;gap:6px}
 .e .cp{border:1px solid var(--rose);background:transparent;color:var(--rose);min-width:76px}
 .e .cp.done{background:var(--rose);color:var(--rose-ink)}
@@ -186,7 +188,7 @@ function clean(r){
   o.up = Number.isFinite(r.up) ? r.up : 0;
   return o;
 }
-const cleanEntry = e => e && typeof e.id==="string" && typeof e.line==="string" ? {id:e.id,line:e.line,at:+e.at||0,day:String(e.day||""),hours:+e.hours||0,tag:String(e.tag||""),s:!!e.s} : null;
+const cleanEntry = e => e && typeof e.id==="string" && typeof e.line==="string" ? {id:e.id,line:e.line,at:+e.at||0,day:String(e.day||""),hours:+e.hours||0,tag:String(e.tag||""),label:String(e.label||""),s:!!e.s} : null;
 
 function loadLocal(){
   try {
@@ -290,10 +292,11 @@ function renderPreview(){
   $("preview").innerHTML = b ? esc(txt).replace(/^TIME \S+ #\S+/, m=>`<strong>${m}</strong>`) : `<span>Pick a matter above to build the line.</span>`;
   $("copy").disabled = false;
 }
+const labelOf = e => e.label || S.buttons.find(b=>tagOf(b)===e.tag)?.label?.trim() || "";
 function renderList(){
   const today = dayKey();
   const rows = LOG.filter(e=>e.day===today).sort((a,b)=>b.at-a.at);
-  const sig = rows.map(e=>e.id).join();
+  const sig = rows.map(e=>e.id+"|"+labelOf(e)).join();
   $("empty").hidden = rows.length > 0;
   const tot = rows.reduce((s,e)=>s+e.hours,0);
   $("tot").innerHTML = rows.length ? `<b>${fmtH(tot)}</b> h · ${rows.length} ${rows.length===1?"entry":"entries"}` : "";
@@ -301,7 +304,7 @@ function renderList(){
   $("list").dataset.sig = sig;
   $("list").innerHTML = rows.map(e => {
     const t = new Date(e.at).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
-    return `<li class="e" data-id="${esc(e.id)}"><div><p>${esc(e.line)}</p><time>Copied ${esc(t)}</time></div>
+    return `<li class="e" data-id="${esc(e.id)}"><div><p class="mt">${labelOf(e) ? `<b>${esc(labelOf(e))}</b> · ` : ""}${esc(e.tag)}</p><p>${esc(e.line)}</p><time>Copied ${esc(t)}</time></div>
       <div class="bt"><button type="button" class="cp" data-copy="${esc(e.id)}">Copy</button><button type="button" class="x" data-rm="${esc(e.id)}" aria-label="Remove from list">×</button></div></li>`;
   }).join("");
 }
@@ -377,7 +380,7 @@ $("copy").addEventListener("click", async () => {
   const line = buildLine();
   if (!(await copyText(line))){ selectPreview(); hint("Couldn’t reach the clipboard. The line is selected above; copy it by hand."); return; }
   const now = Date.now();
-  const e = {id:"e"+uid(), line, at:now, day:dayKey(), hours:Math.round(h*10)/10, tag:tagOf(b), s:false};
+  const e = {id:"e"+uid(), line, at:now, day:dayKey(), hours:Math.round(h*10)/10, tag:tagOf(b), label:b.label.trim(), s:false};
   LOG.push(e); persist();
   const prev = snapTimer(); resetTimer(true); save(); render();
   flash($("copy"), "Copied ✓", "done");
